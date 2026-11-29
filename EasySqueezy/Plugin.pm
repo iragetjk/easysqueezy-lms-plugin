@@ -46,6 +46,12 @@ package Plugins::EasySqueezy::Plugin;
 #       running, its node and the networks it's a member of with this server's addresses.
 # 0.14.1: the settings page shows each phone's lossless format (and PCM while C-3PO is on).
 # 0.14.2: licensed under GPL-2.0; published on GitHub (iragetjk/easysqueezy-lms-plugin).
+# 0.15.0: Opus (api 12). Lyrion plays Opus but can't make it: with the Opus encoder opusenc
+#       (opus-tools) on the server, each EasySqueezy phone gets Opus rules (opus-rules.conf,
+#       Lyrion's own to-MP3 rules with opusenc in place of lame). App 1.7.3 offers Opus before
+#       MP3 when the user picks it, so Lyrion uses them under the bitrate limit, and MP3 where
+#       there are none. capabilities reports opusenc and flac_ops; the settings page shows
+#       whether the encoder was found.
 # 0.14.7: Tailscale logs in on piCorePlayer: tailscaled starts with its real user set to Lyrion's
 #       effective one (there Lyrion keeps root as its real user, and the login was refused).
 # 0.14.6: "why playback stopped" says nothing when the player is playing again a second after
@@ -74,10 +80,12 @@ use Slim::Utils::Log;
 use Slim::Utils::PluginManager;
 
 # Raised whenever the query's answer changes in a way the app must know about.
-use constant API_VERSION => 11;
+use constant API_VERSION => 12;
 
-# The formats the app can take (its HELO list): rules are added only for these outputs.
-use constant APP_OUTPUTS => qw(pcm mp3 aac);
+# The formats the app can take (its HELO list): rules are added only for these outputs. Opus
+# (ops) only when the user picked it in the app (API 12); the usual list is DEFAULT_FORMATS.
+use constant APP_OUTPUTS => qw(pcm mp3 aac ops);
+use constant DEFAULT_FORMATS => qw(pcm mp3 aac);
 
 # Only the end of server.log is read, and the answer is capped (newest lines kept).
 use constant LOG_TAIL_BYTES => 4 * 1024 * 1024;
@@ -254,8 +262,8 @@ sub _canConvert {
 		# disabled sends it on to the next profile, not to the numbered extra rules (-1, -2),
 		# which it only tries when a rule doesn't fit the stream.
 		next unless Slim::Player::TranscodingHelper::checkBin($profile);
-		return 1 unless $to eq 'mp3';
-		# MP3 is for mobile data, with a bitrate limit: Lyrion then takes only a rule that can
+		return 1 unless _compressed($to);
+		# MP3 (and Opus) is for mobile data, with a bitrate limit: Lyrion then takes only a rule that can
 		# follow it (B), from this profile or its numbered extra rules, and otherwise falls
 		# back to the first usable rule of any format (usually PCM). A rule without B, such as
 		# SqueezeDSP's, doesn't count.
@@ -326,8 +334,15 @@ sub _appOutput {
 	return scalar grep { $_ eq $out } APP_OUTPUTS;
 }
 
+# The compressed formats the app uses on mobile data, under the bitrate limit.
+sub _compressed {
+	my $out = shift // '';
+	return $out eq 'mp3' || $out eq 'ops';
+}
+
 my @stockRules;
 my @dsdRules;
+my @opusRules;
 my %stockCommand;    # "in-out-type" => command, from Lyrion's convert.conf
 
 sub _rules {
@@ -343,8 +358,9 @@ sub _rules {
 		}
 		my $data = Slim::Utils::PluginManager->dataForPlugin(__PACKAGE__);
 		@dsdRules = _readRules(catfile($data->{basedir}, 'dsd-rules.conf'), APP_MODEL) if $data && $data->{basedir};
+		@opusRules = _readRules(catfile($data->{basedir}, 'opus-rules.conf'), APP_MODEL) if $data && $data->{basedir};
 	}
-	return (\@stockRules, \@dsdRules);
+	return (\@stockRules, \@dsdRules, \@opusRules);
 }
 
 sub _norm {
@@ -378,12 +394,12 @@ sub _addOwnRules {
 	my $table = Slim::Player::TranscodingHelper::Conversions();
 
 	# C-3PO switched on for this phone (its default for every new player): its processing applies
-	# to what it makes (lossless), so for the formats it handles only our MP3 rules stay, for
-	# mobile data. C-3PO makes no MP3, and without them the phone would get no MP3 at all. A format
+	# to what it makes (lossless), so for the formats it handles only our MP3 (and Opus) rules
+	# stay, for mobile data. C-3PO makes no MP3, and without them the phone would get no MP3 at all. A format
 	# C-3PO doesn't handle (not ticked under its Input formats) gets our lossless rule too: its
 	# general rules may be gone (C-3PO and SqueezeDSP replace them), which left it MP3 even on Wi-Fi.
 	my $c3po = _c3poEnabledFor($client);
-	my @lossless = grep { $_ ne 'mp3' } _phoneFormats($id);
+	my @lossless = grep { !_compressed($_) } _phoneFormats($id);
 	my $othersHandle = sub {
 		my $in = shift;
 		for my $out (@lossless) {
@@ -396,17 +412,17 @@ sub _addOwnRules {
 		return 0;
 	};
 	if ($c3po) {
-		my @ours = grep { my ($in, $out) = split /-/, $_; $out ne 'mp3' && $othersHandle->($in) } keys %{ $ownRules{$id} || {} };
+		my @ours = grep { my ($in, $out) = split /-/, $_; !_compressed($out) && $othersHandle->($in) } keys %{ $ownRules{$id} || {} };
 		for (@ours) {
 			delete $ownRules{$id}->{$_};
 			next unless exists $table->{$_};
 			delete $Slim::Player::TranscodingHelper::commandTable{$_};
 			delete $Slim::Player::TranscodingHelper::capabilities{$_};
 		}
-		$log->warn("EasySqueezy: C-3PO is switched on for $id, removed " . scalar(@ours) . " own lossless conversion rules for formats it handles (MP3 ones stay)") if @ours;
+		$log->warn("EasySqueezy: C-3PO is switched on for $id, removed " . scalar(@ours) . " own lossless conversion rules for formats it handles (MP3 and Opus ones stay)") if @ours;
 	}
 
-	my ($stock, $dsd) = _rules();
+	my ($stock, $dsd, $opus) = _rules();
 	my @takeoverNames = _takeoverPlugins();
 	my $takeover = scalar @takeoverNames;
 	my @added;
@@ -414,7 +430,7 @@ sub _addOwnRules {
 	my $add = sub {
 		my ($rule, $general) = @_;
 		my ($in, $out, $caps, $command) = @$rule;
-		return if $c3po && $out ne 'mp3' && $othersHandle->($in);
+		return if $c3po && !_compressed($out) && $othersHandle->($in);
 		my $profile = "$in-$out-" . APP_MODEL . "-$id";
 		return if exists $table->{$profile};
 		# The admin switched the general rule off in File Types: leave it off.
@@ -438,6 +454,11 @@ sub _addOwnRules {
 		my ($in, $out) = @$rule;
 		# For MP3, also when the rules it has can't follow a bitrate limit (_canConvert).
 		$add->($rule, 0) unless _canConvert($client, $in, $out);
+	}
+
+	# Opus, when this server has an encoder for it: used only if the phone asks for Opus.
+	if (_hasBin('opusenc')) {
+		$add->($_, 0) for @$opus;
 	}
 
 	if (@added) {
@@ -645,7 +666,7 @@ sub _phoneFormats {
 		my @formats = Slim::Player::CapabilitiesHelper::supportedFormats($client);
 		return @formats if @formats;
 	}
-	return APP_OUTPUTS;
+	return DEFAULT_FORMATS;
 }
 
 sub _profilesFor {
@@ -826,6 +847,9 @@ sub capabilitiesQuery {
 	$request->addResult('ffmpeg', _hasBin('ffmpeg'));
 	$request->addResult('flac', _hasBin('flac'));
 	$request->addResult('sox', _hasBin('sox'));
+	# Opus (API 12): the encoder, and whether this phone gets Opus from FLAC (the plugin's rules).
+	$request->addResult('opusenc', _hasBin('opusenc'));
+	$request->addResult('flac_ops', _canConvert($client, 'flc', 'ops'));
 
 	# What this player (or, without one, any EasySqueezy player) can get.
 	$request->addResult('flac_mp3', _canConvert($client, 'flc', 'mp3'));

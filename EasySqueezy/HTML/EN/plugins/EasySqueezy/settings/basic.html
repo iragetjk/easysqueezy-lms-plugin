@@ -91,6 +91,15 @@
 		<label for="pref_ownRules">[% "PLUGIN_EASYSQUEEZY_OWNRULES_LABEL" | string %]</label>
 	[% END %]
 
+	[% WRAPPER setting title="PLUGIN_EASYSQUEEZY_OPUS" desc="PLUGIN_EASYSQUEEZY_OPUS_DESC" %]
+		[% IF easysqueezy_opusenc %]
+			<div>&#10003; [% "PLUGIN_EASYSQUEEZY_OPUS_FOUND" | string %] <span class="esq-dim">([% easysqueezy_opusenc | html %])</span></div>
+			[% IF !prefs.pref_ownRules %]<div class="esq-bad">[% "PLUGIN_EASYSQUEEZY_OPUS_OWNRULES_OFF" | string %]</div>[% END %]
+		[% ELSE %]
+			<div><b>[% "PLUGIN_EASYSQUEEZY_OPUS_NONE" | string %]</b></div>
+		[% END %]
+	[% END %]
+
 	[% WRAPPER setting title="PLUGIN_EASYSQUEEZY_PAUSESTAYS" desc="PLUGIN_EASYSQUEEZY_PAUSESTAYS_DESC" %]
 		<input type="checkbox" name="pref_pauseStays" id="pref_pauseStays" value="1" [% IF prefs.pref_pauseStays %]checked="checked"[% END %] />
 		<label for="pref_pauseStays">[% "PLUGIN_EASYSQUEEZY_PAUSESTAYS_LABEL" | string %]</label>

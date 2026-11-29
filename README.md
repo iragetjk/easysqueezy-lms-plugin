@@ -11,6 +11,8 @@ The app works without this plugin. With it, the server does more for the phone:
   has ffmpeg.
 - **Lossless format:** the app chooses how lossless music comes: PCM, FLAC as it is, or FLAC
   16-bit/44.1 kHz.
+- **Opus on mobile data:** with the Opus encoder opusenc (opus-tools) on the server, the app can
+  use Opus instead of MP3: better sound at the same bitrate.
 - **Smoother playback on the road:** a paused phone stays paused when it reconnects, and a next
   song whose download broke is fetched or streamed again in time.
 - **Remote access:** installs and runs Tailscale on the server (Linux, FreeBSD), or detects

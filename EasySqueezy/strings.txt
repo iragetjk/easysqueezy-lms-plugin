@@ -74,8 +74,28 @@ PLUGIN_EASYSQUEEZY_RULES
 	RU	Правила преобразования для телефонов с EasySqueezy
 
 PLUGIN_EASYSQUEEZY_RULES_DESC
-	EN	Which of this server's conversion rules (Settings > Advanced > File Types, custom-convert.conf, plugins) each connected EasySqueezy phone gets: on Wi-Fi (lossless) and with the bitrate limit the app sets on mobile data (MP3). Open the details for each format and for the full list. Reload the page to update it.
-	RU	Какие из правил преобразования этого сервера (Настройки > Дополнительно > Типы файлов, custom-convert.conf, плагины) получает каждый подключённый телефон с EasySqueezy: в Wi-Fi (без потерь) и при ограничении битрейта, которое приложение задаёт в мобильной сети (MP3). Подробности по каждому формату и полный список — в раскрывающихся разделах. Обновите страницу, чтобы увидеть изменения.
+	EN	Which of this server's conversion rules (Settings > Advanced > File Types, custom-convert.conf, plugins) each connected EasySqueezy phone gets: on Wi-Fi (lossless) and with the bitrate limit the app sets on mobile data (MP3, or Opus where the phone chose it). Open the details for each format and for the full list. Reload the page to update it.
+	RU	Какие из правил преобразования этого сервера (Настройки > Дополнительно > Типы файлов, custom-convert.conf, плагины) получает каждый подключённый телефон с EasySqueezy: в Wi-Fi (без потерь) и при ограничении битрейта, которое приложение задаёт в мобильной сети (MP3 или Opus, если он выбран на телефоне). Подробности по каждому формату и полный список — в раскрывающихся разделах. Обновите страницу, чтобы увидеть изменения.
+
+PLUGIN_EASYSQUEEZY_OPUS
+	EN	Opus for EasySqueezy phones
+	RU	Opus для телефонов с EasySqueezy
+
+PLUGIN_EASYSQUEEZY_OPUS_DESC
+	EN	Opus sounds better than MP3 at the same bitrate, so it suits mobile data. Lyrion can play Opus files but can't make Opus by itself: it needs the Opus encoder opusenc (from opus-tools) on this computer. With it, EasySqueezy phones can choose Opus instead of MP3 (in the app: Settings > Codec), from app version 1.7.3. Install opus-tools with your system's package manager (for example apt install opus-tools), then restart Lyrion. The official Lyrion Docker image already includes it.
+	RU	Opus звучит лучше MP3 при том же битрейте, поэтому хорошо подходит для мобильной сети. Lyrion умеет воспроизводить файлы Opus, но сам делать Opus не может: для этого на компьютере нужен кодировщик Opus opusenc (из пакета opus-tools). С ним телефоны с EasySqueezy могут выбрать Opus вместо MP3 (в приложении: Настройки > Кодек), начиная с версии приложения 1.7.3. Установите opus-tools менеджером пакетов вашей системы (например, apt install opus-tools) и перезапустите Lyrion. В официальном Docker-образе Lyrion он уже есть.
+
+PLUGIN_EASYSQUEEZY_OPUS_FOUND
+	EN	Opus encoder found: EasySqueezy phones can use Opus.
+	RU	Кодировщик Opus найден: телефоны с EasySqueezy могут использовать Opus.
+
+PLUGIN_EASYSQUEEZY_OPUS_NONE
+	EN	No Opus encoder (opusenc) on this computer: EasySqueezy phones use MP3.
+	RU	На этом компьютере нет кодировщика Opus (opusenc): телефоны с EasySqueezy используют MP3.
+
+PLUGIN_EASYSQUEEZY_OPUS_OWNRULES_OFF
+	EN	EasySqueezy's own conversion rules are switched off (above): the Opus rules are part of them, so phones use MP3.
+	RU	Собственные правила преобразования EasySqueezy выключены (выше): правила Opus входят в них, поэтому телефоны используют MP3.
 
 PLUGIN_EASYSQUEEZY_RULES_NO_PHONE
 	EN	No EasySqueezy phone is connected right now. These are the rules an EasySqueezy phone would get, including those this plugin adds for it when it connects (for a phone C-3PO isn't switched on for):
@@ -318,8 +338,8 @@ PLUGIN_EASYSQUEEZY_TS_RUNNING_NOTE
 	RU	Подключения через Tailscale приходят в Lyrion как с этого же компьютера, поэтому список разрешённых IP-адресов Lyrion к ним не применяется. Подключиться могут только устройства вашей сети Tailscale, а пароль Lyrion, если он задан, по-прежнему действует.
 
 PLUGIN_EASYSQUEEZY_RULES_ALL_OK
-	EN	Every format that plays here gets MP3 on mobile data.
-	RU	Каждый воспроизводимый здесь формат получает MP3 в мобильной сети.
+	EN	Every format that plays here gets MP3 (or Opus) on mobile data.
+	RU	Каждый воспроизводимый здесь формат получает MP3 (или Opus) в мобильной сети.
 
 PLUGIN_EASYSQUEEZY_RULES_NO_MOBILE
 	EN	No MP3 on mobile data
