@@ -93,7 +93,7 @@
 
 	[% WRAPPER setting title="PLUGIN_EASYSQUEEZY_OPUS" desc="PLUGIN_EASYSQUEEZY_OPUS_DESC" %]
 		[% IF easysqueezy_opusenc %]
-			<div>&#10003; [% "PLUGIN_EASYSQUEEZY_OPUS_FOUND" | string %] <span class="esq-dim">([% easysqueezy_opusenc | html %])</span></div>
+			<div>&#10003; [% "PLUGIN_EASYSQUEEZY_OPUS_FOUND" | string %] <span class="esq-dim">([% easysqueezy_opusenc | html %][% IF easysqueezy_opusenc_rules %], [% "PLUGIN_EASYSQUEEZY_OPUS_FROM_RULES" | string %][% END %])</span></div>
 			[% IF !prefs.pref_ownRules %]<div class="esq-bad">[% "PLUGIN_EASYSQUEEZY_OPUS_OWNRULES_OFF" | string %]</div>[% END %]
 		[% ELSE %]
 			<div><b>[% "PLUGIN_EASYSQUEEZY_OPUS_NONE" | string %]</b></div>

@@ -82,12 +82,16 @@ PLUGIN_EASYSQUEEZY_OPUS
 	RU	Opus для телефонов с EasySqueezy
 
 PLUGIN_EASYSQUEEZY_OPUS_DESC
-	EN	Opus sounds better than MP3 at the same bitrate, so it suits mobile data. Lyrion can play Opus files but can't make Opus by itself: it needs the Opus encoder opusenc (from opus-tools) on this computer. With it, EasySqueezy phones can choose Opus instead of MP3 (in the app: Settings > Codec), from app version 1.7.3. Install opus-tools with your system's package manager (for example apt install opus-tools), then restart Lyrion. The official Lyrion Docker image already includes it.
-	RU	Opus звучит лучше MP3 при том же битрейте, поэтому хорошо подходит для мобильной сети. Lyrion умеет воспроизводить файлы Opus, но сам делать Opus не может: для этого на компьютере нужен кодировщик Opus opusenc (из пакета opus-tools). С ним телефоны с EasySqueezy могут выбрать Opus вместо MP3 (в приложении: Настройки > Кодек), начиная с версии приложения 1.7.3. Установите opus-tools менеджером пакетов вашей системы (например, apt install opus-tools) и перезапустите Lyrion. В официальном Docker-образе Lyrion он уже есть.
+	EN	Opus sounds better than MP3 at the same bitrate, so it suits mobile data. Lyrion can play Opus files but can't make Opus by itself: it needs the Opus encoder opusenc (from opus-tools) on this computer. With it, EasySqueezy phones can choose Opus instead of MP3 (in the app: Settings > Compressed format), from app version 1.7.3. Install opus-tools with your system's package manager (for example apt install opus-tools), then restart Lyrion. The official Lyrion Docker image already includes it. On Windows, put opusenc.exe in a folder on the system PATH and restart the Lyrion service; if your own conversion rules (custom-convert.conf) already run opusenc by its full path, it's found there too.
+	RU	Opus звучит лучше MP3 при том же битрейте, поэтому хорошо подходит для мобильной сети. Lyrion умеет воспроизводить файлы Opus, но сам делать Opus не может: для этого на компьютере нужен кодировщик Opus opusenc (из пакета opus-tools). С ним телефоны с EasySqueezy могут выбрать Opus вместо MP3 (в приложении: Настройки > Сжатый формат), начиная с версии приложения 1.7.3. Установите opus-tools менеджером пакетов вашей системы (например, apt install opus-tools) и перезапустите Lyrion. В официальном Docker-образе Lyrion он уже есть. В Windows поместите opusenc.exe в папку из системной переменной PATH и перезапустите службу Lyrion; если ваши собственные правила преобразования (custom-convert.conf) уже запускают opusenc по полному пути, он будет найден и там.
 
 PLUGIN_EASYSQUEEZY_OPUS_FOUND
 	EN	Opus encoder found: EasySqueezy phones can use Opus.
 	RU	Кодировщик Opus найден: телефоны с EasySqueezy могут использовать Opus.
+
+PLUGIN_EASYSQUEEZY_OPUS_FROM_RULES
+	EN	from this server's conversion rules
+	RU	из правил преобразования этого сервера
 
 PLUGIN_EASYSQUEEZY_OPUS_NONE
 	EN	No Opus encoder (opusenc) on this computer: EasySqueezy phones use MP3.

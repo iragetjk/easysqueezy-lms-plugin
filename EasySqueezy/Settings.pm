@@ -26,7 +26,9 @@ sub handler {
 	my ($class, $client, $params) = @_;
 	$params->{easysqueezy_version} = Plugins::EasySqueezy::Plugin->version;
 	$params->{easysqueezy_rules} = Plugins::EasySqueezy::Plugin::ruleReport();
-	$params->{easysqueezy_opusenc} = Slim::Utils::Misc::findbin('opusenc') || '';
+	my ($opusenc, $how) = Plugins::EasySqueezy::Plugin::_opusenc();
+	$params->{easysqueezy_opusenc} = $opusenc || '';
+	$params->{easysqueezy_opusenc_rules} = ($how || '') eq 'rules' ? 1 : 0;
 
 	# Remote access (Tailscale): buttons on the page.
 	my $ts = 'Plugins::EasySqueezy::Tailscale';

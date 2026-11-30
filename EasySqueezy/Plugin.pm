@@ -46,6 +46,9 @@ package Plugins::EasySqueezy::Plugin;
 #       running, its node and the networks it's a member of with this server's addresses.
 # 0.14.1: the settings page shows each phone's lossless format (and PCM while C-3PO is on).
 # 0.14.2: licensed under GPL-2.0; published on GitHub (iragetjk/easysqueezy-lms-plugin).
+# 0.15.1: opusenc is also found where the server's own conversion rules run it by its full path
+#       (common on Windows, where Lyrion only searches its Bin folders and the system PATH): the
+#       Opus rules then use that path.
 # 0.15.0: Opus (api 12). Lyrion plays Opus but can't make it: with the Opus encoder opusenc
 #       (opus-tools) on the server, each EasySqueezy phone gets Opus rules (opus-rules.conf,
 #       Lyrion's own to-MP3 rules with opusenc in place of lame). App 1.7.3 offers Opus before
@@ -282,6 +285,25 @@ sub _hasBin {
 	return Slim::Utils::Misc::findbin($name) ? 1 : 0;
 }
 
+# The Opus encoder: (path, how it was found) where Lyrion's own search finds it ('search': its
+# Bin folders and, on Windows, the system PATH), or where one of the server's conversion rules
+# runs it by its full path ('rules'; a custom-convert.conf on Windows usually does, with the
+# program anywhere); () if neither.
+sub _opusenc {
+	if (my $path = Slim::Utils::Misc::findbin('opusenc')) {
+		return ($path, 'search');
+	}
+	my $table = Slim::Player::TranscodingHelper::Conversions();
+	for my $command (values %$table) {
+		next unless defined $command && $command =~ /opusenc/i;
+		# "C:\Tools\opusenc.exe" ..., or unquoted D:\opus\opusenc.exe / /opt/opus/bin/opusenc
+		for my $path ($command =~ /"([^"]*opusenc(?:\.exe)?)"/gi, $command =~ /(?:^|[\s|])([^\s"|\[\]]*[\\\/]opusenc(?:\.exe)?)(?=\s|$)/gi) {
+			return ($path, 'rules') if $path =~ /[\\\/]/ && -f $path;
+		}
+	}
+	return ();
+}
+
 # --- The app's own conversion rules -----------------------------------------------------------
 
 # Plugins that replace Lyrion's general conversion rules with rules for single players.
@@ -456,9 +478,14 @@ sub _addOwnRules {
 		$add->($rule, 0) unless _canConvert($client, $in, $out);
 	}
 
-	# Opus, when this server has an encoder for it: used only if the phone asks for Opus.
-	if (_hasBin('opusenc')) {
-		$add->($_, 0) for @$opus;
+	# Opus, when this server has an encoder for it: used only if the phone asks for Opus. Found
+	# only through the server's own rules (not Lyrion's search): its full path, quoted.
+	if (my ($path, $how) = _opusenc()) {
+		for my $rule (@$opus) {
+			my @r = @$rule;
+			$r[3] =~ s/\[opusenc\]/"$path"/g if $how eq 'rules';
+			$add->(\@r, 0);
+		}
 	}
 
 	if (@added) {
@@ -848,7 +875,7 @@ sub capabilitiesQuery {
 	$request->addResult('flac', _hasBin('flac'));
 	$request->addResult('sox', _hasBin('sox'));
 	# Opus (API 12): the encoder, and whether this phone gets Opus from FLAC (the plugin's rules).
-	$request->addResult('opusenc', _hasBin('opusenc'));
+	$request->addResult('opusenc', (_opusenc())[0] ? 1 : 0);
 	$request->addResult('flac_ops', _canConvert($client, 'flc', 'ops'));
 
 	# What this player (or, without one, any EasySqueezy player) can get.
