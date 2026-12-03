@@ -46,6 +46,8 @@ package Plugins::EasySqueezy::Plugin;
 #       running, its node and the networks it's a member of with this server's addresses.
 # 0.14.1: the settings page shows each phone's lossless format (and PCM while C-3PO is on).
 # 0.14.2: licensed under GPL-2.0; published on GitHub (iragetjk/easysqueezy-lms-plugin).
+# 0.15.3: Opus rules bring the audio to 48 kHz with Lyrion's sox before opusenc: opusenc's own
+#       resampler made a 24-bit/192 kHz FLAC come at 0.4x real time (it kept stopping on the road).
 # 0.15.2: wording: Opus is offered in addition to MP3 (still the default), not in its place.
 # 0.15.1: opusenc is also found where the server's own conversion rules run it by its full path
 #       (common on Windows, where Lyrion only searches its Bin folders and the system PATH): the
