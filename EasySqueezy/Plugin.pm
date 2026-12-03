@@ -46,6 +46,9 @@ package Plugins::EasySqueezy::Plugin;
 #       running, its node and the networks it's a member of with this server's addresses.
 # 0.14.1: the settings page shows each phone's lossless format (and PCM while C-3PO is on).
 # 0.14.2: licensed under GPL-2.0; published on GitHub (iragetjk/easysqueezy-lms-plugin).
+# 0.15.4: Opus rules, and copies of Lyrion's own MP3 rules for each phone, read the file
+#       themselves instead of through Lyrion's pipe, which held a 24/192 FLAC to 0.45x (Opus)
+#       and 1.3x (MP3) real time; read directly it converts many times faster.
 # 0.15.3: Opus rules bring the audio to 48 kHz with Lyrion's sox before opusenc: opusenc's own
 #       resampler made a 24-bit/192 kHz FLAC come at 0.4x real time (it kept stopping on the road).
 # 0.15.2: wording: Opus is offered in addition to MP3 (still the default), not in its place.
@@ -368,6 +371,7 @@ sub _compressed {
 my @stockRules;
 my @dsdRules;
 my @opusRules;
+my @mp3FileRules;    # Lyrion's to-MP3 rules, made to read the file themselves (see _fileOnly)
 my %stockCommand;    # "in-out-type" => command, from Lyrion's convert.conf
 
 sub _rules {
@@ -384,8 +388,23 @@ sub _rules {
 		my $data = Slim::Utils::PluginManager->dataForPlugin(__PACKAGE__);
 		@dsdRules = _readRules(catfile($data->{basedir}, 'dsd-rules.conf'), APP_MODEL) if $data && $data->{basedir};
 		@opusRules = _readRules(catfile($data->{basedir}, 'opus-rules.conf'), APP_MODEL) if $data && $data->{basedir};
+		@mp3FileRules = map { my $c = _fileOnly($_->[2]); $c ? [$_->[0], $_->[1], $c, $_->[3]] : () }
+			grep { $_->[1] eq 'mp3' } @stockRules;
 	}
-	return (\@stockRules, \@dsdRules, \@opusRules);
+	return (\@stockRules, \@dsdRules, \@opusRules, \@mp3FileRules);
+}
+
+# A rule's capabilities without Lyrion's pipe (I), when it can read the file itself (F); undef
+# otherwise. Lyrion feeds a piped converter only about as fast as the compressed output leaves
+# it: a 24-bit/192 kHz FLAC (4.2 Mbit/s) into MP3 or Opus at 160 came at 0.45-1.3x real time,
+# while flac reading the file itself ran at 7.7x (MP3) and 35x (Opus) on the same server.
+# E:{NOSTART=I} (use the pipe when starting from the beginning) goes too.
+sub _fileOnly {
+	my $caps = shift // '';
+	return undef unless $caps =~ /^I/ && $caps =~ /^I?[A-Z]*F/;
+	(my $c = $caps) =~ s/^I//;
+	$c =~ s/E:\{NOSTART=I\}//;
+	return $c;
 }
 
 sub _norm {
@@ -447,7 +466,7 @@ sub _addOwnRules {
 		$log->warn("EasySqueezy: C-3PO is switched on for $id, removed " . scalar(@ours) . " own lossless conversion rules for formats it handles (MP3 and Opus ones stay)") if @ours;
 	}
 
-	my ($stock, $dsd, $opus) = _rules();
+	my ($stock, $dsd, $opus, $mp3File) = _rules();
 	my @takeoverNames = _takeoverPlugins();
 	my $takeover = scalar @takeoverNames;
 	my @added;
@@ -468,6 +487,10 @@ sub _addOwnRules {
 		}
 		push @added, $profile;
 	};
+
+	# Lyrion's own MP3 rules, reading the file themselves (0.15.4): hi-res files kept up with
+	# real time only barely, or not at all, through Lyrion's pipe. Off File Types stay off.
+	$add->($_, 1) for @$mp3File;
 
 	# Lyrion's stock rules, while a plugin has taken over the general ones.
 	if ($takeover) {
