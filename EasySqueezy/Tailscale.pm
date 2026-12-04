@@ -137,6 +137,7 @@ sub _localapi {
 }
 
 sub _systemStatus {
+	return _windowsStatus() if $^O eq 'MSWin32';
 	for my $sock (@SYSTEM_SOCKETS) {
 		my $st = _localapi($sock, '/localapi/v0/status');
 		return $st if $st;
@@ -147,6 +148,29 @@ sub _systemStatus {
 		return { BackendState => 'Running', Self => { TailscaleIPs => [$ip] } };
 	}
 	return undef;
+}
+
+# Windows: Tailscale for Windows runs as a service; its command-line tool answers with the same
+# status as the LocalAPI on other systems (there is no unix socket to read). Found where its
+# installer puts it, or on the PATH. Cached for a few seconds: each answer starts a process.
+my ($winCache, $winCacheAt) = (undef, 0);
+
+sub _windowsStatus {
+	return $winCache if time() - $winCacheAt < 15;
+	$winCacheAt = time();
+	$winCache = undef;
+	my @candidates = grep { defined && -f } (
+		($ENV{ProgramFiles} ? catfile($ENV{ProgramFiles}, 'Tailscale', 'tailscale.exe') : undef),
+		($ENV{'ProgramFiles(x86)'} ? catfile($ENV{'ProgramFiles(x86)'}, 'Tailscale', 'tailscale.exe') : undef),
+		'C:\\Program Files\\Tailscale\\tailscale.exe',
+		Slim::Utils::Misc::findbin('tailscale'),
+	);
+	my $exe = $candidates[0] or return undef;
+	my $json = `"$exe" status --json 2>NUL`;
+	return undef unless $json && $json =~ /^\s*\{/;
+	my $st = eval { from_json($json) };
+	$log->warn("EasySqueezy: Tailscale for Windows ($exe) gave an unreadable status: $@") if $@;
+	return $winCache = $st;
 }
 
 # A local IPv4 address in 100.64.0.0/10 (Tailscale's range), from /proc/net/fib_trie. Our own

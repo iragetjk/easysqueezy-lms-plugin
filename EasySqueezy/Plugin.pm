@@ -46,6 +46,8 @@ package Plugins::EasySqueezy::Plugin;
 #       running, its node and the networks it's a member of with this server's addresses.
 # 0.14.1: the settings page shows each phone's lossless format (and PCM while C-3PO is on).
 # 0.14.2: licensed under GPL-2.0; published on GitHub (iragetjk/easysqueezy-lms-plugin).
+# 0.15.5: a Tailscale the user installed on Windows is detected (tailscale.exe status --json) and
+#       reported like a system Tailscale elsewhere: its address goes to the app.
 # 0.15.4: Opus rules, and copies of Lyrion's own MP3 rules for each phone, read the file
 #       themselves instead of through Lyrion's pipe, which held a 24/192 FLAC to 0.45x (Opus)
 #       and 1.3x (MP3) real time; read directly it converts many times faster.
