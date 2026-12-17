@@ -55,6 +55,10 @@ sub _restartNext {
 	my $client = shift;
 	return (0, 'not an EasySqueezy phone') unless $client->model eq APP_MODEL;
 
+	# While the player is disconnected Lyrion can't start a song: it tries every song to the end
+	# of the queue, stops, and with a fade-in set leaves the volume at 0. The app asks again.
+	return (0, 'not connected') unless $client->connected && $client->opened;
+
 	my $controller = $client->controller;
 	return (0, 'synced with other players') if scalar($controller->activePlayers) > 1;
 	return (0, 'not playing') unless $controller->isPlaying(1);
