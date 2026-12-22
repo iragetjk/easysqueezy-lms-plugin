@@ -46,6 +46,10 @@ package Plugins::EasySqueezy::Plugin;
 #       running, its node and the networks it's a member of with this server's addresses.
 # 0.14.1: the settings page shows each phone's lossless format (and PCM while C-3PO is on).
 # 0.14.2: licensed under GPL-2.0; published on GitHub (iragetjk/easysqueezy-lms-plugin).
+# 0.15.7: Tailscale run by the plugin can use a fixed UDP port (settings page; empty: a new one
+#       each start, as before), so it can be forwarded on the router for a direct path.
+#       Also: queueend no longer says "songs are still in the queue" when a queue of several songs has
+#       simply ended (Lyrion is back at its first song by then), and gives the right song number.
 # 0.15.6: restartnext is refused ("not connected") while the phone isn't connected as a player,
 #       e.g. just after a dead spot: Lyrion ran on to the queue's last song and stopped, and
 #       with a fade-in set left the phone's volume at 0.

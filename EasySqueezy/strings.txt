@@ -341,6 +341,22 @@ PLUGIN_EASYSQUEEZY_TS_RUNNING_NOTE
 	EN	Connections over Tailscale reach Lyrion as if from this computer itself, so Lyrion's list of allowed IP addresses doesn't apply to them. Only devices in your own Tailscale network can connect, and Lyrion's password, if set, still applies.
 	RU	Подключения через Tailscale приходят в Lyrion как с этого же компьютера, поэтому список разрешённых IP-адресов Lyrion к ним не применяется. Подключиться могут только устройства вашей сети Tailscale, а пароль Lyrion, если он задан, по-прежнему действует.
 
+PLUGIN_EASYSQUEEZY_TS_PORT
+	EN	UDP port:
+	RU	UDP-порт:
+
+PLUGIN_EASYSQUEEZY_TS_PORT_SAVE
+	EN	Save
+	RU	Сохранить
+
+PLUGIN_EASYSQUEEZY_TS_PORT_DESC
+	EN	Empty: Tailscale picks a new port each time it starts. Away from home the app then often reaches this server only through Tailscale's relays, which can be slow on mobile data. For a direct connection, enter a port (Tailscale's usual one is 41641) and forward that UDP port on your router to this computer. Or leave it empty and turn on UPnP or NAT-PMP on the router.
+	RU	Пусто: Tailscale при каждом запуске выбирает новый порт. Вне дома приложение тогда часто достаёт этот сервер только через ретрансляторы Tailscale, а на мобильной сети они бывают медленными. Для прямого соединения введите порт (обычный у Tailscale 41641) и пробросьте этот UDP-порт на роутере на этот компьютер. Или оставьте пустым и включите на роутере UPnP или NAT-PMP.
+
+PLUGIN_EASYSQUEEZY_TS_PORT_BAD
+	EN	The port must be a number from 1024 to 65535, or empty.
+	RU	Порт должен быть числом от 1024 до 65535 или пустым.
+
 PLUGIN_EASYSQUEEZY_RULES_ALL_OK
 	EN	Every format that plays here gets MP3 (or Opus) on mobile data.
 	RU	Каждый воспроизводимый здесь формат получает MP3 (или Opus) в мобильной сети.

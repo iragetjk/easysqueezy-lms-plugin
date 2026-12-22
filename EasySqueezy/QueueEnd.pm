@@ -26,7 +26,7 @@ use constant KEEP => 5;
 
 my $log = logger('plugin.easysqueezy');
 
-# client id => { cmd => time, newsong => time, added => [time, source], cantopen => [time, url, error], reports => [...] }
+# client id => { cmd => time, newsong => time, playing => {index, url}, added => [time, source], cantopen => [time, url, error], reports => [...] }
 my %state;
 # Events in order (several in one second): an addition counts only after the last song change.
 my $seq = 0;
@@ -58,6 +58,8 @@ sub _event {
 	my $sub = $request->getRequest(1) || '';
 	if ($sub eq 'newsong') {
 		$s->{newsong} = ++$seq;
+		my $index = Slim::Player::Source::playingSongIndex($client) // 0;
+		$s->{playing} = { index => $index, url => _urlAt($client, $index) };
 		delete $s->{cantopen};
 	}
 	elsif ($sub =~ /^(?:add|addtracks|insert|inserttracks)$/) {
@@ -107,6 +109,12 @@ sub _reason {
 	my $count  = Slim::Player::Playlist::count($client);
 	my $index  = Slim::Player::Source::playingSongIndex($client) // 0;
 	my $repeat = Slim::Player::Playlist::repeat($client);
+	# When the last song ends, Lyrion goes back to the first one before it says it stopped
+	# (StreamingController::playerStopped). By address, not position: the queue may have been
+	# edited while that song played.
+	if ($index == 0 && $count > 1 && (my $p = $s->{playing})) {
+		$index = $count - 1 if $p->{index} > 0 && $p->{url} && $p->{url} eq _urlAt($client, $count - 1);
+	}
 	my $where  = $count ? sprintf('at song %d of %d', $index + 1, $count) : 'with an empty queue';
 	my %r = (where => $where, index => $index, count => $count, level => 'warn');
 
@@ -156,6 +164,15 @@ sub _reason {
 	}
 	my $random = Slim::Utils::PluginManager->isEnabled('Slim::Plugin::RandomPlay::Plugin') ? '' : ', and Random Mix, its fallback, is disabled';
 	return { %r, code => 'dstm_empty', text => "Don't Stop The Music (\"$mix\") found no songs to add$random$added" };
+}
+
+# The address of the song at this queue position (shuffle included), '' if there is none.
+sub _urlAt {
+	my ($client, $index) = @_;
+	# "track" since Lyrion 8, where "song" is deprecated.
+	my $at = Slim::Player::Playlist->can('track') || Slim::Player::Playlist->can('song') or return '';
+	my $song = eval { $at->($client, $index) } or return '';
+	return (ref $song ? eval { $song->url } : $song) || '';
 }
 
 sub _cantOpen {

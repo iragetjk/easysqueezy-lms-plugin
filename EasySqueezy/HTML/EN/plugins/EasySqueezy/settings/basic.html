@@ -60,6 +60,12 @@
 		[% END %]
 		</div>
 		[% IF ts.state == 'running' %]<div class="esq-dim" style="margin-top: 6px;">[% "PLUGIN_EASYSQUEEZY_TS_RUNNING_NOTE" | string %]</div>[% END %]
+		[% IF ts.version && ts.state != 'installing' && ts.state != 'system' %]
+			<div style="margin-top: 6px;">[% "PLUGIN_EASYSQUEEZY_TS_PORT" | string %]
+				<input type="text" name="ts_port" inputmode="numeric" size="6" maxlength="5" value="[% IF ts.port %][% ts.port | html %][% END %]" placeholder="41641" />
+				<input type="submit" class="stdclick" name="ts_port_save" value="[% "PLUGIN_EASYSQUEEZY_TS_PORT_SAVE" | string %]" /></div>
+			<div class="esq-dim">[% "PLUGIN_EASYSQUEEZY_TS_PORT_DESC" | string %]</div>
+		[% END %]
 		[% IF ts.state == 'installing' || ts.state == 'starting' || (ts.state == 'needs_login' && !ts.auth_url && ts.job) || (ts.state == 'needs_login' && ts.auth_url) %]
 			<script>setTimeout(function () { location.replace(location.pathname); }, [% IF ts.auth_url %]8000[% ELSE %]3000[% END %]);</script>
 		[% END %]

@@ -16,7 +16,8 @@ The app works without this plugin. With it, the server does more for the phone:
 - **Smoother playback on the road:** a paused phone stays paused when it reconnects, and a next
   song whose download broke is fetched or streamed again in time.
 - **Remote access:** installs and runs Tailscale on the server (Linux, FreeBSD), or detects
-  ZeroTier, and tells the app the server's address.
+  ZeroTier, and tells the app the server's address. Its UDP port can be fixed, to forward it on
+  the router for direct connections.
 - **Clearer diagnostics:** the app can show what the server can do for the phone, why playback
   stopped at the end of the queue, and (if the server admin allows it) the server's log lines
   about the phone.

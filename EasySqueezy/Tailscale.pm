@@ -45,7 +45,7 @@ my %TESTED = map { $_ => 1 } qw(amd64 arm64 arm 386);
 
 my $log   = logger('plugin.easysqueezy');
 my $prefs = preferences('plugin.easysqueezy');
-$prefs->init({ tailscale => 0 });
+$prefs->init({ tailscale => 0, tsPort => 0 });
 
 my $daemon;          # Proc::Background of our tailscaled
 my $failures = 0;    # restarts in a row, for back-off
@@ -202,6 +202,7 @@ sub status {
 		job       => $job{action} ? "$job{action}: $job{step}" : '',
 		error     => $job{error} || $lastError,
 		enabled   => $prefs->get('tailscale') ? 1 : 0,
+		port      => port(),
 	);
 
 	if (my $sys = _systemStatus()) {
@@ -293,7 +294,7 @@ sub _startDaemon {
 	unlink _sock();
 	my $logf = _logf();
 	unlink $logf if -s $logf && -s $logf > LOG_MAX_BYTES;
-	my @cmd = (_bin('tailscaled'), '--tun=userspace-networking', '--statedir=' . _state(), '--socket=' . _sock(), '--port=0');
+	my @cmd = (_bin('tailscaled'), '--tun=userspace-networking', '--statedir=' . _state(), '--socket=' . _sock(), '--port=' . port());
 	# Lyrion can run with only its effective user switched (piCorePlayer: real user root, effective
 	# tc). tailscaled then sees itself as root and gives other processes of Lyrion's user (the
 	# `tailscale up` for the login) read-only access: "checkprefs access denied". So it starts with
@@ -614,6 +615,34 @@ sub setEnabled {
 	$failures = 0;
 	$nextStart = 0;
 	_watch();
+}
+
+# The UDP port our tailscaled listens on; 0: a new one each start (Tailscale's choice). A fixed
+# port can be forwarded on the router, so the app gets a direct path instead of a relay only.
+sub port {
+	my $p = $prefs->get('tsPort');
+	return ($p && $p =~ /^\d+$/ && $p >= 1024 && $p <= 65535) ? $p + 0 : 0;
+}
+
+# Sets the port (empty or 0: Tailscale picks one); restarts our tailscaled if it is running.
+# Returns an error message, or '' on success.
+sub setPort {
+	my $p = shift // '';
+	$p =~ s/^\s+|\s+$//g;
+	$p = 0 if $p eq '';
+	return Slim::Utils::Strings::string('PLUGIN_EASYSQUEEZY_TS_PORT_BAD')
+		unless $p =~ /^\d+$/ && ($p == 0 || ($p >= 1024 && $p <= 65535));
+	$p += 0;
+	return '' if $p == port();
+	$prefs->set('tsPort', $p);
+	$log->warn("EasySqueezy Tailscale: UDP port set to " . ($p || 'automatic'));
+	if ($daemon) {
+		_stopDaemon();
+		$failures = 0;
+		$nextStart = 0;
+		_watch();
+	}
+	return '';
 }
 
 sub _checkLatest {

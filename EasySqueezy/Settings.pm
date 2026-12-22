@@ -40,6 +40,7 @@ sub handler {
 	elsif ($params->{ts_remove})  { $error = $ts->can('remove')->() }
 	elsif ($params->{ts_start})   { $ts->can('setEnabled')->(1) }
 	elsif ($params->{ts_stop})    { $ts->can('setEnabled')->(0) }
+	elsif ($params->{ts_port_save}) { $error = $ts->can('setPort')->($params->{ts_port}) }
 	# The auth key is used once and never kept or shown again.
 	delete $params->{ts_authkey};
 	$params->{easysqueezy_ts} = $ts->can('status')->();
