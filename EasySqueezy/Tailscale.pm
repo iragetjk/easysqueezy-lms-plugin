@@ -269,7 +269,7 @@ sub _watch {
 sub _ensureRunning {
 	my $want = $prefs->get('tailscale') && installedVersion() && !$job{action} && !_systemStatus();
 	if (!$want) {
-		_stopDaemon() if $daemon;
+		_stopDaemon();
 		return;
 	}
 	return if $daemon && $daemon->alive;
@@ -313,6 +313,39 @@ sub _stopDaemon {
 		$daemon = undef;
 		$log->warn("EasySqueezy Tailscale: stopped tailscaled");
 	}
+	# One left over from before a Lyrion crash (see _ensureRunning) isn't a child of ours.
+	for my $pid (_leftOver()) {
+		kill 'TERM', $pid;
+		my $end = time() + 5;
+		select(undef, undef, undef, 0.1) while kill(0, $pid) && time() < $end;
+		kill 'KILL', $pid if kill(0, $pid);
+		$log->warn("EasySqueezy Tailscale: stopped the tailscaled left over from before a Lyrion crash (pid $pid)");
+	}
+}
+
+# The process IDs of our tailscaled running without $daemon: known by our own socket on its
+# command line, so never the system's Tailscale. No socket file: none runs.
+sub _leftOver {
+	my $sock = _sock();
+	return () if $daemon || !-S $sock;
+	my @pids;
+	if (opendir(my $dh, '/proc')) {
+		for my $pid (grep { /^\d+$/ } readdir $dh) {
+			open(my $fh, '<', "/proc/$pid/cmdline") or next;
+			local $/;
+			my @args = split /\0/, <$fh> // '';
+			close $fh;
+			push @pids, $pid if @args && $args[0] =~ m{/tailscaled$} && grep { $_ eq "--socket=$sock" } @args;
+		}
+		closedir $dh;
+	}
+	# FreeBSD usually has no /proc.
+	if (!@pids && _freebsd()) {
+		for (`ps -axww -o pid=,command=`) {
+			push @pids, $1 if m{^\s*(\d+)\s+\S*/tailscaled\s.*--socket=\Q$sock\E(?:\s|$)};
+		}
+	}
+	return @pids;
 }
 
 # Runs a command, waiting at most $secs (the admin pressed a button and waits for the page).
@@ -636,7 +669,7 @@ sub setPort {
 	return '' if $p == port();
 	$prefs->set('tsPort', $p);
 	$log->warn("EasySqueezy Tailscale: UDP port set to " . ($p || 'automatic'));
-	if ($daemon) {
+	if ($daemon || _leftOver()) {
 		_stopDaemon();
 		$failures = 0;
 		$nextStart = 0;

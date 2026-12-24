@@ -40,7 +40,11 @@ sub handler {
 	elsif ($params->{ts_remove})  { $error = $ts->can('remove')->() }
 	elsif ($params->{ts_start})   { $ts->can('setEnabled')->(1) }
 	elsif ($params->{ts_stop})    { $ts->can('setEnabled')->(0) }
-	elsif ($params->{ts_port_save}) { $error = $ts->can('setPort')->($params->{ts_port}) }
+	# Its own button, but also Enter in the field or Lyrion's Save button, which send the page
+	# without it: the port was then dropped without a word. An unchanged one does nothing.
+	elsif ($params->{ts_port_save} || ($params->{saveSettings} && defined $params->{ts_port})) {
+		$error = $ts->can('setPort')->($params->{ts_port});
+	}
 	# The auth key is used once and never kept or shown again.
 	delete $params->{ts_authkey};
 	$params->{easysqueezy_ts} = $ts->can('status')->();

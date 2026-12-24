@@ -32,7 +32,17 @@ my $log = logger('plugin.easysqueezy');
 my $CRLF = "\015\012";
 
 sub init {
-	Slim::Web::Pages->addRawFunction(qr{^/?easysqueezy/song/}, \&handler);
+	Slim::Web::Pages->addRawFunction(qr{^/?easysqueezy/song/}, \&_handleSafely);
+}
+
+# Lyrion calls this without catching errors: one would leave the app waiting for an answer that
+# never comes, instead of falling back to its other ways of getting the song.
+sub _handleSafely {
+	my ($httpClient, $response) = @_;
+	return if eval { handler($httpClient, $response); 1 };
+	$log->error("EasySqueezy: download failed: $@");
+	_refuse($httpClient, $response, 500, 'internal error, see the server log');
+	return;
 }
 
 sub handler {
@@ -85,7 +95,7 @@ sub _transcoder {
 	Plugins::EasySqueezy::Plugin::_rules();
 	my $rule = Plugins::EasySqueezy::Plugin::_pickRule($in, $mac, $bitrate ? 1 : 0, $out, 1);
 	if ($rule->{none}) {
-		my @why = map { "$_->{profile} " . ($_->{state} eq 'NOBIN' ? 'needs ' . join(', ', @{ $_->{missing} || [] }) : 'is switched off') } @{ $rule->{skipped} || [] };
+		my @why = map { "$_->{profile} " . ($_->{state} eq 'NOBIN' ? 'needs ' . ($_->{missing} || 'a program that is missing') : 'is switched off') } @{ $rule->{skipped} || [] };
 		return (undef, "no rule converts $in to $out for this player" . (@why ? ' (' . join('; ', @why) . ')' : ''));
 	}
 

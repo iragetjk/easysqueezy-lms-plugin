@@ -46,6 +46,10 @@ package Plugins::EasySqueezy::Plugin;
 #       running, its node and the networks it's a member of with this server's addresses.
 # 0.14.1: the settings page shows each phone's lossless format (and PCM while C-3PO is on).
 # 0.14.2: licensed under GPL-2.0; published on GitHub (iragetjk/easysqueezy-lms-plugin).
+# 0.15.8: a song download that can't be converted (a program such as LAME missing) is refused with
+#       the reason; before, it crashed and was never answered. A tailscaled of ours left running
+#       by a Lyrion crash can be switched off, updated and given another port. The UDP port is
+#       also saved with Enter in its field or Lyrion's Save button.
 # 0.15.7: Tailscale run by the plugin can use a fixed UDP port (settings page; empty: a new one
 #       each start, as before), so it can be forwarded on the router for a direct path.
 #       Also: queueend no longer says "songs are still in the queue" when a queue of several songs has
